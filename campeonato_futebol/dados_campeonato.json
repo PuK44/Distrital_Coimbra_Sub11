@@ -2521,6 +2521,55 @@
                 "Vitória Madeira": 0,
                 "Vasco Santos": 0
             }
+        },
+        "8": {
+            "jornada": 8,
+            "golos_marcados": 6,
+            "golos_sofridos": 3,
+            "convocados": [
+                "Vitória Madeira",
+                "Vasco Santos",
+                "David Matos",
+                "Ricardo Rosa",
+                "Gonçalo Paiva",
+                "Tomás Vaz",
+                "Simão Rodrigues",
+                "Lourenço Santos",
+                "Gonçalo Ferreira",
+                "Gonçalo Barata",
+                "Isaac Fonseca",
+                "Maria Nunes"
+            ],
+            "detalhes": [
+                {
+                    "autor": "Tomás Vaz",
+                    "assistencia": "Sem assistência"
+                },
+                {
+                    "autor": "Gonçalo Barata",
+                    "assistencia": "Sem assistência"
+                },
+                {
+                    "autor": "Isaac Fonseca",
+                    "assistencia": "Sem assistência"
+                },
+                {
+                    "autor": "Tomás Vaz",
+                    "assistencia": "Simão Rodrigues"
+                },
+                {
+                    "autor": "Simão Rodrigues",
+                    "assistencia": "Sem assistência"
+                },
+                {
+                    "autor": "Gonçalo Barata",
+                    "assistencia": "Isaac Fonseca"
+                }
+            ],
+            "golos_sofridos_gr": {
+                "Vitória Madeira": 0,
+                "Vasco Santos": 3
+            }
         }
     },
     "jogadores_extra_lousanense": []
