@@ -1431,8 +1431,8 @@
                     "equipa_casa": 11,
                     "equipa_fora": 6,
                     "golo_casa": 0,
-                    "golo_fora": 0,
-                    "realizado": false
+                    "golo_fora": 1,
+                    "realizado": true
                 },
                 {
                     "jornada": 8,
