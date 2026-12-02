@@ -125,6 +125,48 @@ class Serie:
         ]
         return sorted(em_falta, key=lambda j: (j.jornada, j.equipa_casa))
 
+    def _confronto_direto(self, ids):
+        """Ordena equipas empatadas em pontos pelo confronto direto (mini-classificação só com os
+        jogos realizados entre elas). Devolve uma lista de blocos por ordem; um bloco com mais de
+        uma equipa é um empate que o confronto direto não resolve."""
+        if len(ids) == 1:
+            return [list(ids)]
+        pts = {i: 0 for i in ids}
+        for j in self.jogos:
+            if j.realizado and j.equipa_casa in pts and j.equipa_fora in pts:
+                if j.golo_casa > j.golo_fora:
+                    pts[j.equipa_casa] += 3
+                elif j.golo_casa < j.golo_fora:
+                    pts[j.equipa_fora] += 3
+                else:
+                    pts[j.equipa_casa] += 1
+                    pts[j.equipa_fora] += 1
+        valores = sorted(set(pts.values()), reverse=True)
+        if len(valores) == 1:
+            return [list(ids)]            # sem progresso: empate por resolver
+        blocos = []
+        for v in valores:
+            blocos.extend(self._confronto_direto([i for i in ids if pts[i] == v]))
+        return blocos
+
+    def ordenar_blocos(self):
+        """Classificação como lista de blocos: pontos, depois confronto direto.
+        Equipas no mesmo bloco continuam empatadas (empate por resolver)."""
+        pontos = {num: 0 for num in self.equipas}
+        for j in self.jogos:
+            if j.realizado and j.equipa_casa in pontos and j.equipa_fora in pontos:
+                if j.golo_casa > j.golo_fora:
+                    pontos[j.equipa_casa] += 3
+                elif j.golo_casa < j.golo_fora:
+                    pontos[j.equipa_fora] += 3
+                else:
+                    pontos[j.equipa_casa] += 1
+                    pontos[j.equipa_fora] += 1
+        blocos = []
+        for v in sorted(set(pontos.values()), reverse=True):
+            blocos.extend(self._confronto_direto(sorted(n for n in pontos if pontos[n] == v)))
+        return blocos
+
     def obter_classificacao(self) -> pd.DataFrame:
         classif = {}
         for num, eq in self.equipas.items():
@@ -159,10 +201,11 @@ class Serie:
                     c["E"] += 1
                     f["E"] += 1
 
-        df = pd.DataFrame(list(classif.values()))
-        if not df.empty:
-            df = df.sort_values(by=["Pts", "V", "J", "Equipa"], ascending=[False, False, True, True])
-        return df
+        # Ordem: pontos, confronto direto; dentro de um empate por resolver, V, J e nome (só para apresentação)
+        linhas = []
+        for bloco in self.ordenar_blocos():
+            linhas.extend(sorted((classif[n] for n in bloco), key=lambda r: (-r["V"], r["J"], r["Equipa"])))
+        return pd.DataFrame(linhas)
 
     def to_dict(self):
         return {
