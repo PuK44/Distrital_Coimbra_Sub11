@@ -341,13 +341,20 @@ with tab_fase1:
                                 st.success("Jogo eliminado!")
                                 st.rerun()
 
-    # Indicador de jogos em falta da série (sem contar com os adiados)
+    # Indicador de jogos em falta da série (inclui adiados e não realizados)
     jogos_em_falta_serie = s_obj.jogos_em_falta()
-    with st.expander(f"⏳ Jogos em falta nesta série: {len(jogos_em_falta_serie)} (sem contar adiados)", expanded=False):
+    n_adiados_serie = sum(1 for jf in jogos_em_falta_serie if jf.adiado)
+    sufixo_adiados = f" (dos quais {n_adiados_serie} adiado{'s' if n_adiados_serie != 1 else ''})" if n_adiados_serie else ""
+    with st.expander(f"⏳ Jogos em falta nesta série: {len(jogos_em_falta_serie)}{sufixo_adiados}", expanded=False):
         if not jogos_em_falta_serie:
             st.write("Não há jogos em falta.")
         for jf in jogos_em_falta_serie:
-            marca = " — não realizado" if jf.nao_realizado else ""
+            if jf.adiado:
+                marca = f" — adiado para {fmt_data(jf.data_adiamento_date())}"
+            elif jf.nao_realizado:
+                marca = " — não realizado"
+            else:
+                marca = ""
             st.write(f"- Jornada {jf.jornada}: {nome_equipa(s_obj, jf.equipa_casa)} vs {nome_equipa(s_obj, jf.equipa_fora)}{marca}")
 
     col1, col_espaco, col2 = st.columns([1.1, 0.15, 0.95])
@@ -531,7 +538,6 @@ with tab_fase2:
                 "#": st.column_config.NumberColumn("#", width="small"),
                 "Origem": st.column_config.TextColumn("Origem", width="medium"),
                 "Equipa": st.column_config.TextColumn("Equipa", width="medium"),
-                "Estado": st.column_config.TextColumn("Estado", width="small"),
             }
         )
 

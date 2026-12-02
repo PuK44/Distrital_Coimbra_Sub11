@@ -320,9 +320,9 @@ def montar_grupos(campeonato):
             apuradas = [d for d in destinos[nome] if d["grupo"] == g["letra"]]
             for k in range(lugares):
                 if k < len(apuradas):
-                    linhas.append({"Origem": origem, "Equipa": serie.equipas[apuradas[k]["id"]].nome, "Estado": "✅ Apurada"})
+                    linhas.append({"Origem": origem, "Equipa": serie.equipas[apuradas[k]["id"]].nome})
                     n_apuradas += 1
                 else:
-                    linhas.append({"Origem": origem, "Equipa": "Equipa a definir", "Estado": "⏳ A definir"})
+                    linhas.append({"Origem": origem, "Equipa": "Equipa a definir"})
         grupos.append({**g, "linhas": linhas, "apuradas": n_apuradas, "total": len(linhas)})
     return grupos, destinos

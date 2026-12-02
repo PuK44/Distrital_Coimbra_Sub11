@@ -115,13 +115,13 @@ class Serie:
         return j
 
     def jogos_em_falta(self):
-        """Jogos sem resultado de jornadas já em curso/passadas, sem contar os adiados.
-        Inclui sempre os marcados como não realizados."""
+        """Jogos sem resultado de jornadas já em curso/passadas. Inclui sempre os adiados
+        e os marcados como não realizados (são jogos por realizar)."""
         realizadas = [j.jornada for j in self.jogos if j.realizado]
         ref = max(realizadas) if realizadas else 0
         em_falta = [
             j for j in self.jogos
-            if not j.realizado and not j.adiado and (j.jornada <= ref or j.nao_realizado)
+            if not j.realizado and (j.jornada <= ref or j.adiado or j.nao_realizado)
         ]
         return sorted(em_falta, key=lambda j: (j.jornada, j.equipa_casa))
 
