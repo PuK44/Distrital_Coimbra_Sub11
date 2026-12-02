@@ -9,6 +9,7 @@ import streamlit as st
 import pandas as pd
 from src.modelos import GestorCampeonato, Serie, Jogo
 from src.gestor_dados import GestorDados
+from src.segunda_fase import montar_grupos, DATA_INICIO
 
 # Configuração da página
 st.set_page_config(page_title="Troféu Distrital Coimbra Sub11", layout="wide")
@@ -340,13 +341,20 @@ with tab_fase1:
                                 st.success("Jogo eliminado!")
                                 st.rerun()
 
-    # Indicador de jogos em falta da série (sem contar com os adiados)
+    # Indicador de jogos em falta da série (inclui adiados e não realizados)
     jogos_em_falta_serie = s_obj.jogos_em_falta()
-    with st.expander(f"⏳ Jogos em falta nesta série: {len(jogos_em_falta_serie)} (sem contar adiados)", expanded=False):
+    n_adiados_serie = sum(1 for jf in jogos_em_falta_serie if jf.adiado)
+    sufixo_adiados = f" (dos quais {n_adiados_serie} adiado{'s' if n_adiados_serie != 1 else ''})" if n_adiados_serie else ""
+    with st.expander(f"⏳ Jogos em falta nesta série: {len(jogos_em_falta_serie)}{sufixo_adiados}", expanded=False):
         if not jogos_em_falta_serie:
             st.write("Não há jogos em falta.")
         for jf in jogos_em_falta_serie:
-            marca = " — não realizado" if jf.nao_realizado else ""
+            if jf.adiado:
+                marca = f" — adiado para {fmt_data(jf.data_adiamento_date())}"
+            elif jf.nao_realizado:
+                marca = " — não realizado"
+            else:
+                marca = ""
             st.write(f"- Jornada {jf.jornada}: {nome_equipa(s_obj, jf.equipa_casa)} vs {nome_equipa(s_obj, jf.equipa_fora)}{marca}")
 
     col1, col_espaco, col2 = st.columns([1.1, 0.15, 0.95])
@@ -492,6 +500,84 @@ with tab_fase1:
             )
         else:
             st.info("Sem equipas registadas.")
+
+
+# ==================== ABA 2: SEGUNDA FASE ====================
+def texto_destino_possivel(letras):
+    if not letras:
+        return "—"
+    return letras[0] if len(letras) == 1 else f"{letras[0]}–{letras[-1]}"
+
+
+with tab_fase2:
+    st.header("Segunda Fase")
+    st.caption(
+        f"Início a {DATA_INICIO:%d/%m/%Y} (as jornadas ainda vão ser sorteadas). "
+        "Apuramento pela classificação da 1.ª fase: 1.º–2.º → Grupo A · 3.º–4.º → Grupo B · "
+        "5.º–6.º → Grupo C · 7.º–8.º → Grupo D · restantes → Grupo E."
+    )
+    st.info(
+        "As tabelas atualizam-se sozinhas com os resultados. Uma equipa só entra num grupo quando o lugar é "
+        "matematicamente certo, contando com todos os jogos em falta (incluindo adiados e não realizados). "
+        "Empates exatos em pontos só ficam decididos pelo confronto direto quando a série fecha."
+    )
+
+    grupos_f2, destinos_f2 = montar_grupos(campeonato)
+
+    def mostrar_grupo_f2(g):
+        st.subheader(f"Grupo {g['letra']}")
+        st.caption(f"{g['formato']} · início a {DATA_INICIO:%d/%m/%Y} · **{g['apuradas']}/{g['total']}** equipas apuradas")
+        df_g = pd.DataFrame(g["linhas"])
+        df_g.insert(0, "#", range(1, len(df_g) + 1))
+        st.dataframe(
+            df_g,
+            use_container_width=True,
+            hide_index=True,
+            height=(len(df_g) + 1) * 35 + 3,
+            column_config={
+                "#": st.column_config.NumberColumn("#", width="small"),
+                "Origem": st.column_config.TextColumn("Origem", width="medium"),
+                "Equipa": st.column_config.TextColumn("Equipa", width="medium"),
+            }
+        )
+
+    col_ga, col_gb = st.columns(2)
+    with col_ga:
+        mostrar_grupo_f2(grupos_f2[0])
+    with col_gb:
+        mostrar_grupo_f2(grupos_f2[1])
+    col_gc, col_gd = st.columns(2)
+    with col_gc:
+        mostrar_grupo_f2(grupos_f2[2])
+    with col_gd:
+        mostrar_grupo_f2(grupos_f2[3])
+    mostrar_grupo_f2(grupos_f2[4])
+
+    with st.expander("📋 Situação de cada equipa na 1.ª fase (grupos ainda possíveis)", expanded=False):
+        for nome_s, serie_s in campeonato.series.items():
+            st.write(f"**{nome_s.title()}**")
+            jogos_feitos = {n: 0 for n in serie_s.equipas}
+            for jg in serie_s.jogos:
+                if jg.realizado:
+                    for n in (jg.equipa_casa, jg.equipa_fora):
+                        if n in jogos_feitos:
+                            jogos_feitos[n] += 1
+            posicoes = [d["pos"] for d in destinos_f2[nome_s]]
+            linhas_s = []
+            for d in destinos_f2[nome_s]:
+                if d["grupo"]:
+                    destino = f"✅ Grupo {d['grupo']}"
+                else:
+                    destino = f"⏳ A definir ({texto_destino_possivel(d['possiveis'])})"
+                linhas_s.append({
+                    "Pos.": d["pos"],
+                    "Equipa": serie_s.equipas[d["id"]].nome,
+                    "Pts": d["pts"],
+                    "J": jogos_feitos[d["id"]],
+                    "Destino": destino,
+                    "Obs.": "Empate em pontos" if posicoes.count(d["pos"]) > 1 else "",
+                })
+            st.dataframe(pd.DataFrame(linhas_s), use_container_width=True, hide_index=True, height=(len(linhas_s) + 1) * 35 + 3)
 
 
 # ==================== ABA 3: CD LOUSANENSE ====================
