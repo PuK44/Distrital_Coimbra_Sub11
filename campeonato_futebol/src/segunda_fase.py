@@ -8,12 +8,15 @@ qualquer combinação possível dos jogos em falta (incluindo adiados e não rea
 dentro dos lugares desse grupo. O cálculo é exato e não usa estimativas:
 
 * Pior caso de uma equipa T: T perde todos os jogos em falta. Conta-se como "acima" qualquer equipa
-  que possa chegar a pontos >= aos de T (empates em pontos contam contra T).
+  que possa chegar a pontos >= aos de T, exceto se T ganhou o confronto direto a essa equipa de forma
+  que lhe garanta ficar à frente em qualquer empate (ver `_domina_pior`).
 * Melhor caso de T: T ganha todos os jogos em falta. Conta-se como "acima" só quem fica
-  forçosamente com pontos > aos de T (empates em pontos contam a favor de T).
+  forçosamente com pontos > aos de T, ou com os mesmos pontos mas com vantagem garantida no
+  confronto direto (ver `_domina_melhor`).
 * Os jogos entre as outras equipas são resolvidos por pesquisa exaustiva com poda, por isso dois
   adversários que ainda jogam entre si nunca somam os dois a pontuação máxima.
-* Os empates exatos em pontos só ficam decididos pelo confronto direto quando a série fecha.
+* Empates em que o confronto direto não chega para decidir continuam a contar contra a equipa
+  (conservador): só ficam decididos quando a série fecha.
 """
 from datetime import date
 from itertools import combinations
@@ -41,6 +44,7 @@ class ApuramentoSerie:
         self.ids = sorted(serie.equipas)
         self.n = len(self.ids)
         self.pts = {i: 0 for i in self.ids}
+        self.dir = {}                        # pontos de (a) contra (b) num jogo já realizado: dir[(a, b)]
         self.rest = []                       # jogos por jogar: (casa, fora)
         for j in serie.jogos:
             c, f = j.equipa_casa, j.equipa_fora
@@ -49,11 +53,14 @@ class ApuramentoSerie:
             if j.realizado:
                 if j.golo_casa > j.golo_fora:
                     self.pts[c] += 3
+                    self.dir[(c, f)], self.dir[(f, c)] = 3, 0
                 elif j.golo_casa < j.golo_fora:
                     self.pts[f] += 3
+                    self.dir[(c, f)], self.dir[(f, c)] = 0, 3
                 else:
                     self.pts[c] += 1
                     self.pts[f] += 1
+                    self.dir[(c, f)], self.dir[(f, c)] = 1, 1
             else:
                 self.rest.append((c, f))
         self.jogos_de = {i: [k for k, g in enumerate(self.rest) if i in g] for i in self.ids}
@@ -69,6 +76,50 @@ class ApuramentoSerie:
         self._nos += 1
         if self._nos > LIMITE_NOS:
             raise _Orcamento()
+
+    # ------------------------------------------------------------------ confronto direto
+    def _domina_pior(self, t, u, pmin):
+        """T (a perder todos os jogos em falta, a acabar com `pmin`) fica SEMPRE à frente de U se
+        empatarem em pontos? Só se T ganhou o jogo com U e, em qualquer grupo de equipas empatadas
+        com T e U, a mini-classificação continuar a favorecer T."""
+        if self.dir.get((t, u)) != 3:
+            return False
+        soma = 0
+        for v in self.ids:
+            if v == t or v == u:
+                continue
+            base, livres = self.pts[v], 0
+            for k in self.jogos_de[v]:
+                if t in self.rest[k]:
+                    base += 3                      # T perde: V ganha este jogo
+                else:
+                    livres += 1
+            if not (base <= pmin <= base + 3 * livres):
+                continue                           # V não pode empatar com T nesses pontos
+            tv = self.dir.get((t, v), 0)           # jogo por jogar: T perde
+            uv = self.dir.get((u, v), 3)           # jogo por jogar: U pode ganhar
+            soma += min(0, tv - uv)
+        return 3 + soma > 0
+
+    def _domina_melhor(self, u, t, pmax):
+        """U fica SEMPRE à frente de T (a ganhar todos os jogos em falta, a acabar com `pmax`) se
+        empatarem em pontos? Só se U ganhou o jogo com T e a mini-classificação o favorecer sempre."""
+        if self.dir.get((u, t)) != 3:
+            return False
+        soma = 0
+        for v in self.ids:
+            if v == t or v == u:
+                continue
+            base, livres = self.pts[v], 0           # V perde com T
+            for k in self.jogos_de[v]:
+                if t not in self.rest[k]:
+                    livres += 1
+            if not (base <= pmax <= base + 3 * livres):
+                continue
+            uv = self.dir.get((u, v), 0)           # jogo por jogar: U pode perder
+            tv = self.dir.get((t, v), 3)           # jogo por jogar: T ganha
+            soma += min(0, uv - tv)
+        return 3 + soma > 0
 
     # ------------------------------------------------------------------ pior caso
     def _viavel_necessidade(self, S, need, rem):
@@ -140,7 +191,8 @@ class ApuramentoSerie:
                 continue
             contra_t = sum(1 for k in self.jogos_de[u] if t in self.rest[k])
             rem[u] = [k for k in self.jogos_de[u] if t not in self.rest[k]]
-            need[u] = max(0, pmin - (self.pts[u] + 3 * contra_t))
+            vantagem = 1 if self._domina_pior(t, u, pmin) else 0   # T ganha os empates com U
+            need[u] = max(0, pmin + vantagem - (self.pts[u] + 3 * contra_t))
         livres = [u for u in need if need[u] == 0]
         if len(livres) >= b:
             return False
@@ -199,11 +251,13 @@ class ApuramentoSerie:
         if b >= self.n:
             return False
         pmax = self.pts[t] + 3 * len(self.jogos_de[t])
-        forcados = [u for u in self.ids if u != t and self.pts[u] > pmax]
+        teto = {u: pmax - self.pts[u] - (1 if self._domina_melhor(u, t, pmax) else 0)
+                for u in self.ids if u != t}               # U fica acima de T se passar o teto
+        forcados = [u for u in teto if teto[u] < 0]
         if len(forcados) >= b:
             return True
-        nf = [u for u in self.ids if u != t and self.pts[u] <= pmax]
-        cap = {u: pmax - self.pts[u] for u in nf}
+        nf = [u for u in teto if teto[u] >= 0]
+        cap = {u: teto[u] for u in nf}
         rem = {u: [k for k in self.jogos_de[u] if t not in self.rest[k]] for u in nf}
         m = len(nf) - (b - 1 - len(forcados))          # quantas de nf têm de ficar <= pmax
         if m <= 0:
