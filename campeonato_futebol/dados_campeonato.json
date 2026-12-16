@@ -2649,6 +2649,10 @@
                     "assistencia": "Sem assistência"
                 },
                 {
+                    "autor": "Tomás Vaz",
+                    "assistencia": "Sem assistência"
+                },
+                {
                     "autor": "Isaac Fonseca",
                     "assistencia": "Gonçalo Paiva"
                 },
@@ -2659,10 +2663,6 @@
                 {
                     "autor": "Simão Rodrigues",
                     "assistencia": "Tomás Vaz"
-                },
-                {
-                    "autor": "Vitória Madeira",
-                    "assistencia": "Sem assistência"
                 }
             ],
             "golos_sofridos_gr": {
