@@ -2669,6 +2669,78 @@
                 "Vitória Madeira": 2,
                 "Vasco Santos": 0
             }
+        },
+        "11": {
+            "jornada": 11,
+            "golos_marcados": 12,
+            "golos_sofridos": 1,
+            "convocados": [
+                "Vitória Madeira",
+                "Vasco Santos",
+                "João Duarte",
+                "Gonçalo Paiva",
+                "Tomás Vaz",
+                "Simão Rodrigues",
+                "Lourenço Santos",
+                "Gonçalo Ferreira",
+                "Gonçalo Barata",
+                "Isaac Fonseca",
+                "Vasco (avançado)"
+            ],
+            "detalhes": [
+                {
+                    "autor": "Gonçalo Ferreira",
+                    "assistencia": "Tomás Vaz"
+                },
+                {
+                    "autor": "Tomás Vaz",
+                    "assistencia": "Isaac Fonseca"
+                },
+                {
+                    "autor": "Simão Rodrigues",
+                    "assistencia": "Isaac Fonseca"
+                },
+                {
+                    "autor": "Lourenço Santos",
+                    "assistencia": "Gonçalo Ferreira"
+                },
+                {
+                    "autor": "Isaac Fonseca",
+                    "assistencia": "Maria Nunes"
+                },
+                {
+                    "autor": "Simão Rodrigues",
+                    "assistencia": "Gonçalo Barata"
+                },
+                {
+                    "autor": "Simão Rodrigues",
+                    "assistencia": "Isaac Fonseca"
+                },
+                {
+                    "autor": "Lourenço Santos",
+                    "assistencia": "Sem assistência"
+                },
+                {
+                    "autor": "Simão Rodrigues",
+                    "assistencia": "Maria Nunes"
+                },
+                {
+                    "autor": "Gonçalo Barata",
+                    "assistencia": "Tomás Vaz"
+                },
+                {
+                    "autor": "Vasco (avançado)",
+                    "assistencia": "Gonçalo Barata"
+                },
+                {
+                    "autor": "Gonçalo Barata",
+                    "assistencia": "Lourenço Santos"
+                }
+            ],
+            "golos_sofridos_gr": {
+                "Vitória Madeira": 1,
+                "Vasco Santos": 0
+            }
         }
     },
     "jogadores_extra_lousanense": [
