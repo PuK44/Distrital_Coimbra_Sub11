@@ -2671,5 +2671,10 @@
             }
         }
     },
-    "jogadores_extra_lousanense": []
+    "jogadores_extra_lousanense": [
+        {
+            "nome": "Vasco (avançado)",
+            "posicao": "Avançado"
+        }
+    ]
 }
