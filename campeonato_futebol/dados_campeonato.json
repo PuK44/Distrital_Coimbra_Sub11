@@ -570,8 +570,8 @@
                     "equipa_casa": 12,
                     "equipa_fora": 8,
                     "golo_casa": 0,
-                    "golo_fora": 1,
-                    "realizado": true
+                    "golo_fora": 0,
+                    "realizado": false
                 },
                 {
                     "jornada": 11,
